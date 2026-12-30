@@ -1,4 +1,4 @@
-# 🧭 Maarg
+# Maarg
 
 ### Adaptive AI-Powered Reverse Logistics & Recovery Optimization
 
@@ -8,39 +8,39 @@ Instead of treating reverse logistics as a simple **A → B routing problem**, M
 
 > **Don't just route the package. Find the best future for it.**
 
-🌐 **Live Platform:**
+**Live Platform:**
 
 ---
 
 <details>
 <summary><b>Table of contents</b></summary>
 
-- [🚀 What Makes Maarg Different?](#-what-makes-maarg-different)
-- [🧠 Core Intelligence](#-core-intelligence)
-- [🤖 AI-Driven Decision Layer](#-ai-driven-decision-layer)
-- [🏗️ System Architecture](#%EF%B8%8F-system-architecture)
-- [🧩 Technology Stack](#-technology-stack)
-- [🔐 Authentication & Security](#-authentication--security)
-- [🌍 Production Deployment](#-production-deployment)
-- [⚙️ Local Development](#%EF%B8%8F-local-development)
-- [💻 Frontend](#-frontend)
-- [🔑 Environment Variables](#-environment-variables)
-- [📡 API](#-api)
-- [🧪 Simulation](#-simulation)
-- [📊 Decision Flow](#-decision-flow)
-- [🌱 Sustainability](#-sustainability)
-- [🎯 Problem Maarg Targets](#-problem-maarg-targets)
-- [🔥 The Bigger Idea](#-the-bigger-idea)
-- [🛣️ Roadmap](#%EF%B8%8F-roadmap)
-- [🧑‍💻 Project Structure](#%E2%80%8D-project-structure)
-- [🛡️ Production Notes](#%EF%B8%8F-production-notes)
-- [⭐ Why Maarg?](#-why-maarg)
+- [What Makes Maarg Different?](#what-makes-maarg-different)
+- [Core Intelligence](#core-intelligence)
+- [AI-Driven Decision Layer](#ai-driven-decision-layer)
+- [System Architecture](#system-architecture)
+- [Technology Stack](#technology-stack)
+- [Authentication & Security](#authentication--security)
+- [Production Deployment](#production-deployment)
+- [Local Development](#local-development)
+- [Frontend](#frontend)
+- [Environment Variables](#environment-variables)
+- [API](#api)
+- [Simulation](#simulation)
+- [Decision Flow](#decision-flow)
+- [Sustainability](#sustainability)
+- [Problem Maarg Targets](#problem-maarg-targets)
+- [The Bigger Idea](#the-bigger-idea)
+- [Roadmap](#roadmap)
+- [Project Structure](#project-structure)
+- [Production Notes](#production-notes)
+- [Why Maarg?](#why-maarg)
 
 </details>
 
 <!-- Screenshots: add images under docs/screenshots/ and embed them here. Suggested captures: (1) dashboard / main view, (2) a shipment recovery decision with the route map, (3) the Piggy Routing result, (4) the simulation screen. -->
 
-## 🚀 What Makes Maarg Different?
+## What Makes Maarg Different?
 
 Traditional logistics systems usually answer:
 
@@ -81,9 +81,9 @@ The result is a **dynamic recovery decision system**, not just a route planner.
 
 ---
 
-## 🧠 Core Intelligence
+## Core Intelligence
 
-### 1. 🌡️ Adaptive Temperature Engine
+### 1. Adaptive Temperature Engine
 
 Maarg introduces an **Adaptive Temperature** mechanism that controls how aggressively the optimizer explores alternative recovery paths.
 
@@ -135,7 +135,7 @@ This allows Maarg to adapt its decision-making behaviour instead of following a 
 
 ---
 
-### 🐷 2. Piggy Routing
+### 2. Piggy Routing
 
 #### Don't send an empty vehicle when another shipment is already going there.
 
@@ -171,7 +171,7 @@ This can reduce:
 
 ---
 
-### 🧠 3. Graph Memory Engine
+### 3. Graph Memory Engine
 
 The logistics network is represented as a continuously evolving graph.
 
@@ -222,7 +222,7 @@ If a route becomes infeasible, unprofitable, overloaded, or unreliable, the syst
 
 ---
 
-### 🔀 4. Route Fusion Engine
+### 4. Route Fusion Engine
 
 Piggy Routing handles individual compatible shipment opportunities.
 
@@ -252,7 +252,7 @@ Instead of optimizing shipments independently, Maarg can reason about the **netw
 
 ---
 
-### ♻️ 5. Recovery Optimization
+### 5. Recovery Optimization
 
 A returned product doesn't automatically belong in a warehouse.
 
@@ -287,7 +287,7 @@ The system therefore optimizes for **recovery outcome**, not merely transportati
 
 ---
 
-### 🕸️ 6. Dynamic Recovery Graph
+### 6. Dynamic Recovery Graph
 
 Maarg combines routing and recovery decisions into a connected decision graph.
 
@@ -320,7 +320,7 @@ and also:
 
 ---
 
-## 🤖 AI-Driven Decision Layer
+## AI-Driven Decision Layer
 
 Maarg is designed around a combination of optimization, machine learning, graph reasoning, and intelligent orchestration.
 
@@ -348,7 +348,7 @@ Evaluate uncertainty and environmental impact associated with recovery decisions
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 ```text
                          ┌─────────────────────┐
@@ -389,7 +389,7 @@ Evaluate uncertainty and environmental impact associated with recovery decisions
 
 ---
 
-## 🧩 Technology Stack
+## Technology Stack
 
 ### Frontend
 
@@ -430,7 +430,7 @@ Evaluate uncertainty and environmental impact associated with recovery decisions
 
 ---
 
-## 🔐 Authentication & Security
+## Authentication & Security
 
 Maarg uses Firebase Authentication for user identity and backend authorization.
 
@@ -454,7 +454,7 @@ Sensitive credentials should never be committed to Git.
 
 ---
 
-## 🌍 Production Deployment
+## Production Deployment
 
 Maarg is deployed using a separated frontend/backend architecture.
 
@@ -496,7 +496,7 @@ Hosted on:
 
 ---
 
-## ⚙️ Local Development
+## Local Development
 
 ### Clone the repository
 
@@ -565,7 +565,7 @@ http://localhost:8000/health
 
 ---
 
-## 💻 Frontend
+## Frontend
 
 ```bash
 cd frontend
@@ -597,7 +597,7 @@ npm run dev
 
 ---
 
-## 🔑 Environment Variables
+## Environment Variables
 
 ### Backend
 
@@ -632,7 +632,7 @@ Never commit real credentials.
 
 ---
 
-## 📡 API
+## API
 
 The FastAPI backend exposes an interactive API documentation interface.
 
@@ -670,7 +670,7 @@ The simulation environment allows the system to initialise and demonstrate its d
 
 ---
 
-## 🧪 Simulation
+## Simulation
 
 Maarg includes a simulated logistics environment for demonstrating how the decision engine reacts to changing network conditions.
 
@@ -702,7 +702,7 @@ The simulation provides a controlled environment for observing:
 
 ---
 
-## 📊 Decision Flow
+## Decision Flow
 
 A simplified Maarg decision cycle looks like this:
 
@@ -754,7 +754,7 @@ Better Future Decisions
 
 ---
 
-## 🌱 Sustainability
+## Sustainability
 
 Reverse logistics can create unnecessary transportation and processing when recovery decisions are made independently.
 
@@ -774,7 +774,7 @@ The system can therefore consider economic and environmental objectives together
 
 ---
 
-## 🎯 Problem Maarg Targets
+## Problem Maarg Targets
 
 Modern supply chains deal with products that are:
 
@@ -797,7 +797,7 @@ Maarg is built around that decision.
 
 ---
 
-## 🔥 The Bigger Idea
+## The Bigger Idea
 
 Maarg treats reverse logistics as a **living decision graph**.
 
@@ -829,7 +829,7 @@ Instead:
 
 ---
 
-## 🛣️ Roadmap
+## Roadmap
 
 #### Phase 1
 
@@ -861,7 +861,7 @@ Instead:
 
 ---
 
-## 🧑‍💻 Project Structure
+## Project Structure
 
 ```text
 Maarg/
@@ -887,7 +887,7 @@ Maarg/
 
 ---
 
-## 🛡️ Production Notes
+## Production Notes
 
 Before deploying:
 
@@ -915,7 +915,7 @@ Use environment variables for all production secrets.
 
 
 
-## ⭐ Why Maarg?
+## Why Maarg?
 
 Most logistics systems optimise movement.
 
