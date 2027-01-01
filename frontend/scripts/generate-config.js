@@ -26,6 +26,12 @@ const apiBaseUrl = (process.env.MAARG_API_BASE_URL || "http://localhost:8000")
   .replace(/\/+$/, "");
 const mapsKey = (process.env.MAARG_GOOGLE_MAPS_API_KEY || "").trim();
 
+const supabaseOnly = process.env.MAARG_SUPABASE_ONLY === "true";
+const supabaseUrl = (process.env.MAARG_SUPABASE_URL || "").trim().replace(/\/+$/, "");
+const supabaseKey = (process.env.MAARG_SUPABASE_PUBLISHABLE_KEY || "").trim();
+if (supabaseOnly && (!/^https:\/\/[^/]+$/.test(supabaseUrl) || !supabaseKey.startsWith("sb_publishable_"))) {
+  throw new Error("Supabase-only mode requires a valid HTTPS project URL and publishable key.");
+}
 const contents = `/* GENERATED FILE - DO NOT EDIT, DO NOT COMMIT.
    Written by frontend/scripts/generate-config.js from the environment.
    Change the values via MAARG_API_BASE_URL / MAARG_GOOGLE_MAPS_API_KEY.
@@ -35,7 +41,10 @@ const contents = `/* GENERATED FILE - DO NOT EDIT, DO NOT COMMIT.
    HTTP referrers = your deployed domain(s), APIs = Maps JavaScript API and
    Directions API. */
 window.MAARG_CONFIG = {
-  API_BASE_URL: ${JSON.stringify(apiBaseUrl)},
+  API_BASE_URL: ${JSON.stringify(supabaseOnly ? "" : apiBaseUrl)},
+  SUPABASE_ONLY: ${JSON.stringify(supabaseOnly)},
+  SUPABASE_URL: ${JSON.stringify(supabaseUrl)},
+  SUPABASE_PUBLISHABLE_KEY: ${JSON.stringify(supabaseKey)},
   GOOGLE_MAPS_API_KEY: ${JSON.stringify(mapsKey)},
 };
 `;
