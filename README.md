@@ -8,7 +8,7 @@ Instead of treating reverse logistics as a simple **A → B routing problem**, M
 
 > **Don't just route the package. Find the best future for it.**
 
-**Live Platform:** [Open Maarg](https://maarg-umber.vercel.app/) — Vercel frontend connected to Supabase Auth; the recovery engine remains a local/specialized backend. The hosted role portals use sample data until that backend is deployed.
+**Live Platform:** [Open Maarg](https://maarg-umber.vercel.app/) · [Sign in / Create account](https://maarg-umber.vercel.app/login.html) · [Portfolio case study](https://my-portifolio-six-tau.vercel.app/projects/maarg) — Vercel frontend connected to Supabase Auth; the recovery engine remains a local/specialized backend. The hosted role portals use sample data until that backend is deployed.
 
 ---
 
@@ -438,7 +438,7 @@ Evaluate uncertainty and environmental impact associated with recovery decisions
 
 ## Authentication & Security
 
-Maarg uses Firebase Authentication for user identity and backend authorization.
+The hosted frontend uses Supabase Auth for email/password accounts and an authenticated database check. The existing local FastAPI backend uses Firebase Authentication for identity and backend authorization.
 
 The backend validates authenticated requests before allowing protected operations.
 
@@ -462,43 +462,10 @@ Sensitive credentials should never be committed to Git.
 
 ## Production Deployment
 
-Maarg is deployed using a separated frontend/backend architecture.
-
-```text
-GitHub
-   │
-   ├──────────────► Vercel
-   │                 │
-   │                 │ Frontend
-   │                 ▼
-   │            maarg-umber.vercel.app
-   │
-   └──────────────► Render
-                     │
-                     │ FastAPI Backend
-                     ▼
-                Production API
-```
-
-#### Frontend
-
-Hosted on:
-
-**Vercel**
-
-#### Backend
-
-Hosted on:
-
-**Render**
-
-#### Database
-
-**PostgreSQL** · [Interactive Database Schema & ERD Documentation](DATABASE_SCHEMA.html)
-
-#### Authentication
-
-**Firebase**
+- **Live frontend:** [maarg-umber.vercel.app](https://maarg-umber.vercel.app/) (Vercel).
+- **Accounts:** [Sign in or create an account](https://maarg-umber.vercel.app/login.html) (Supabase Auth).
+- **Database:** Supabase PostgreSQL; the hosted account verification function is restricted to authenticated users. [Interactive database schema & ERD](DATABASE_SCHEMA.html).
+- **Recovery engine:** The Python/FastAPI recovery API is not currently hosted. Hosted role portals display sample data; the local backend remains available for development. A persistent hosting service or serverless migration is needed for real logistics operations.
 
 ---
 
@@ -648,11 +615,7 @@ Once the backend is running:
 /docs
 ```
 
-For production:
-
-```text
-https://<your-render-service>.onrender.com/docs
-```
+There is no public recovery API URL yet. For local development use `http://localhost:8000/docs`.
 
 Health:
 
