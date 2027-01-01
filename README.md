@@ -8,7 +8,7 @@ Instead of treating reverse logistics as a simple **A → B routing problem**, M
 
 > **Don't just route the package. Find the best future for it.**
 
-**Live Platform:** [Open Maarg](https://maarg-umber.vercel.app/) — Vercel frontend; the FastAPI backend is hosted separately.
+**Live Platform:** [Open Maarg](https://maarg-umber.vercel.app/) — Vercel frontend connected to Supabase Auth; the recovery engine remains a local/specialized backend. The hosted role portals use sample data until that backend is deployed.
 
 ---
 
@@ -39,6 +39,12 @@ Instead of treating reverse logistics as a simple **A → B routing problem**, M
 </details>
 
 <!-- Screenshots: add images under docs/screenshots/ and embed them here. Suggested captures: (1) dashboard / main view, (2) a shipment recovery decision with the route map, (3) the Piggy Routing result, (4) the simulation screen. -->
+
+## Hosted Supabase mode
+
+The Vercel deployment supports real email/password account registration and sign-in through Supabase. A successful sign-in verifies the session against Supabase Auth and calls the authenticated-only `maarg_account_status()` database function. The account check is independent of the sample role portals; no real logistics records or elevated roles are granted by the browser.
+
+Set `MAARG_SUPABASE_ONLY=true`, `MAARG_SUPABASE_URL` and `MAARG_SUPABASE_PUBLISHABLE_KEY` in Vercel. Run the SQL in `supabase/maarg_account_status.sql` on a new database. Never put service role credentials or database passwords in these frontend variables. For local FastAPI development, leave Supabase-only mode unset. The existing stateful recovery engine still needs separate hosting and server-side migration.
 
 ## What Makes Maarg Different?
 
