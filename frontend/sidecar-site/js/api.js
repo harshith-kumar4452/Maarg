@@ -16,6 +16,7 @@
 const MAARG = (() => {
   const cfg = window.MAARG_CONFIG || {};
   const BASE = String(cfg.API_BASE_URL || "http://localhost:8000").replace(/\/+$/, "");
+  const DIRECT = cfg.SUPABASE_ONLY === true;
   const TOKEN_KEY = "maarg-id-token";
   const HYDRATE_TIMEOUT = 9000;
   const LIVE_ROLES = { admin: 1, dispatcher: 1, customer: 1 };   // driver stays on the offer simulator
@@ -29,6 +30,7 @@ const MAARG = (() => {
   /* ---------- HTTP ---------- */
   const token = () => { try { return sessionStorage.getItem(TOKEN_KEY); } catch (e) { return null; } };
   async function api(path, { method = "GET", body, timeout = 8000 } = {}) {
+    if (DIRECT) throw new Error("Recovery API not deployed; sample mode only.");
     const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), timeout);
     const headers = { Accept: "application/json" };
     if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -43,6 +45,7 @@ const MAARG = (() => {
 
   /* ---------- Firebase sign-in (existing project, existing accounts) ---------- */
   async function signIn(email, password) {
+    if (DIRECT) return { ok: false, reason: "Backend disabled in Supabase-only mode" };
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { }
     try {
       const wc = await api("/auth/web-config", { timeout: 3000 });
@@ -229,6 +232,7 @@ const MAARG = (() => {
     boot(role, start) {
       state.role = role; state.auth.token = !!token();
       const done = () => { if (document.body) badge(); try { start(); } catch (e) { console.error("MAARG page failed to start", e); } if (state.live) connectWS(); };
+      if (DIRECT) { state.reason = "recovery API not deployed"; done(); return; }
       if (!(role in LIVE_ROLES)) { state.reason = "simulated"; done(); return; }
       let settled = false;
       const timer = setTimeout(() => { if (settled) return; settled = true; state.reason = "backend did not answer in time"; done(); }, HYDRATE_TIMEOUT);
