@@ -356,41 +356,26 @@ Evaluate uncertainty and environmental impact associated with recovery decisions
 
 ## System Architecture
 
+**Current hosted architecture**
+
 ```text
-                         ┌─────────────────────┐
-                         │      Frontend       │
-                         │   Next.js / Web UI  │
-                         └──────────┬──────────┘
-                                    │
-                                    │ HTTPS
-                                    ▼
-                         ┌─────────────────────┐
-                         │       Render        │
-                         │   FastAPI Backend   │
-                         └──────────┬──────────┘
-                                    │
-               ┌────────────────────┼────────────────────┐
-               │                    │                    │
-               ▼                    ▼                    ▼
-       ┌──────────────┐     ┌──────────────┐    ┌──────────────┐
-       │ PostgreSQL   │     │ Firebase     │    │ AI / ML      │
-       │ Database     │     │ Auth         │    │ Decision     │
-       └──────────────┘     └──────────────┘    └──────────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │  Recovery Decision  │
-                         │      Engine         │
-                         └──────────┬──────────┘
-                                    │
-                ┌───────────────────┼───────────────────┐
-                ▼                   ▼                   ▼
-        Adaptive Temp.       Graph Memory        Route Fusion
-                │                   │                   │
-                └───────────────────┼───────────────────┘
-                                    ▼
-                            Optimal Recovery
-                                 Path
+Browser → Vercel (HTML, CSS, JavaScript, Leaflet)
+        ├─ Supabase Auth (account registration/sign-in)
+        ├─ Supabase PostgreSQL (authenticated account verification)
+        └─ Demo portals (sample logistics data)
+```
+
+**Recovery engine architecture — local / not yet hosted**
+
+```text
+Frontend → FastAPI (Python)
+             ├─ PostgreSQL / SQLite
+             ├─ Firebase Auth (legacy backend authentication)
+             └─ Recovery decision engine
+                  ├─ Adaptive temperature
+                  ├─ Graph memory
+                  ├─ Piggy routing
+                  └─ Route fusion (implementation under development)
 ```
 
 ---
@@ -399,10 +384,7 @@ Evaluate uncertainty and environmental impact associated with recovery decisions
 
 ### Frontend
 
-* Next.js
-* React
-* TypeScript
-* HTML / CSS
+* HTML / CSS / JavaScript
 * Vercel
 
 ### Backend
@@ -410,16 +392,16 @@ Evaluate uncertainty and environmental impact associated with recovery decisions
 * Python
 * FastAPI
 * Uvicorn
-* Render
+* Persistent recovery API hosting pending
 
 ### Database
 
-* PostgreSQL
+* PostgreSQL (Supabase)
 
 ### Authentication
 
-* Firebase Authentication
-* Firebase Admin SDK
+* Supabase Auth (hosted frontend)
+* Firebase Authentication / Firebase Admin SDK (legacy local backend)
 
 ### AI / ML
 
@@ -806,7 +788,9 @@ Instead:
 * [x] Frontend dashboard
 * [x] Firebase authentication
 * [x] PostgreSQL integration
-* [x] Production deployment
+* [x] Vercel frontend deployment
+* [x] Supabase account integration
+* [ ] Live recovery backend deployment
 * [x] Logistics simulation
 * [x] Dynamic routing concepts
 
