@@ -1,896 +1,263 @@
 # Maarg
 
-### Adaptive AI-Powered Reverse Logistics & Recovery Optimization
+**AI-assisted shipment recovery and intelligent piggyback routing (SH-205)**
 
-**Maarg** is an intelligent logistics optimization platform designed to make returned, damaged, misplaced, or end-of-life products economically and environmentally recoverable.
+Maarg (meaning *path*) is a logistics optimization prototype for misplaced shipments. It predicts misplacement risk, prices recovery urgency, and searches for feasible recovery routes using vehicles already travelling in the right direction.
 
-Instead of treating reverse logistics as a simple **A → B routing problem**, Maarg continuously evaluates the entire recovery network and searches for better paths, consolidation opportunities, recovery strategies, and fallback decisions as conditions change.
+> Don't just find a route. Find a better recovery outcome.
 
-> **Don't just route the package. Find the best future for it.**
-
-**Live Platform:** [Open Maarg](https://maarg-umber.vercel.app/) · [Sign in / Create account](https://maarg-umber.vercel.app/login.html) · [Portfolio case study](https://my-portifolio-six-tau.vercel.app/projects/maarg) — Vercel frontend connected to Supabase Auth; the recovery engine remains a local/specialized backend. The hosted role portals use sample data until that backend is deployed.
+[Live demo](https://maarg-umber.vercel.app/) · [Sign in / explore role portals](https://maarg-umber.vercel.app/login.html) · [Portfolio case study](https://my-portifolio-six-tau.vercel.app/projects/maarg) · [Database schema & ERD](DATABASE_SCHEMA.html)
 
 ---
 
-<details>
-<summary><b>Table of contents</b></summary>
+## What is available today?
 
-- [What Makes Maarg Different?](#what-makes-maarg-different)
-- [Core Intelligence](#core-intelligence)
-- [AI-Driven Decision Layer](#ai-driven-decision-layer)
-- [System Architecture](#system-architecture)
-- [Technology Stack](#technology-stack)
-- [Authentication & Security](#authentication--security)
-- [Production Deployment](#production-deployment)
-- [Local Development](#local-development)
-- [Frontend](#frontend)
-- [Environment Variables](#environment-variables)
-- [API](#api)
-- [Simulation](#simulation)
-- [Decision Flow](#decision-flow)
-- [Sustainability](#sustainability)
-- [Problem Maarg Targets](#problem-maarg-targets)
-- [The Bigger Idea](#the-bigger-idea)
-- [Roadmap](#roadmap)
-- [Project Structure](#project-structure)
-- [Production Notes](#production-notes)
-- [Why Maarg?](#why-maarg)
+| Capability | Status |
+| --- | --- |
+| Public website and role-based demo interfaces | Live on Vercel |
+| Email/password account registration and sign-in | Supabase Auth integration |
+| Authenticated account verification | Supabase PostgreSQL RPC |
+| Shipment recovery APIs, optimization engines and simulation | Local Python/FastAPI backend |
+| Real-time logistics operations in the hosted app | Not deployed; portals use sample data |
 
-</details>
+**Try it:** open the sign-in page and choose a role. Use the supplied demo credentials to explore the interface, or use the separate Maarg account form to register or sign in with your own email. An actual Supabase account does **not** grant operational permissions or access to live shipment records. Account verification is page-scoped; it is not a persistent role session.
 
-<!-- Screenshots: add images under docs/screenshots/ and embed them here. Suggested captures: (1) dashboard / main view, (2) a shipment recovery decision with the route map, (3) the Piggy Routing result, (4) the simulation screen. -->
+## The problem
 
-## Hosted Supabase mode
+When a shipment is misplaced, a dedicated recovery trip can be expensive, slow and wasteful. The best recovery option depends on more than distance: existing vehicle capacity, departure and arrival times, delay penalties, shipment urgency, and the alternatives available as the network changes.
 
-The Vercel deployment supports real email/password account registration and sign-in through Supabase. A successful sign-in verifies the session against Supabase Auth and calls the authenticated-only `maarg_account_status()` database function. The account check is independent of the sample role portals; no real logistics records or elevated roles are granted by the browser.
+Maarg's current prototype focuses on recovering misplaced shipments. It is also a foundation for a broader reverse-logistics vision, including eventual repair, refurbishment, resale and recycling decisions; those broader product-disposition workflows are not part of the hosted demo.
 
-Set `MAARG_SUPABASE_ONLY=true`, `MAARG_SUPABASE_URL` and `MAARG_SUPABASE_PUBLISHABLE_KEY` in Vercel. Run the SQL in `supabase/maarg_account_status.sql` on a new database. Never put service role credentials or database passwords in these frontend variables. For local FastAPI development, leave Supabase-only mode unset. The existing stateful recovery engine still needs separate hosting and server-side migration.
+## How it works
 
-## What Makes Maarg Different?
+Maarg follows a **Predict → Price → Plan → Prove** decision loop.
 
-Traditional logistics systems usually answer:
+| Stage | Approach |
+| --- | --- |
+| Predict | Estimate misplacement probability, identify risky hub/time combinations, and consider reserving capacity ahead of disruption. |
+| Price | Translate shipment urgency into a delay cost (rupees per hour), considering SLA penalties and changes in network conditions. |
+| Plan | Compare recovery alternatives, including piggybacking on existing movements, using a time-expanded transportation network. |
+| Prove | Explain the selected plan against rejected alternatives and record decisions for review. |
 
-> **"How do I move this package from here to there?"**
-
-Maarg asks a different question:
-
-> **"Given the package's condition, value, transportation cost, recovery possibilities, environmental impact, and changing network conditions, what should happen to it next?"**
-
-A returned product may have multiple possible futures:
-
-```text
-                    ┌── Resell
-                    │
-                    ├── Refurbish
-                    │
-Returned Product ───┼── Repair
-                    │
-                    ├── Recycle
-                    │
-                    └── Dispose
+```mermaid
+flowchart LR
+    A[Shipment and network state] --> B[Predict misplacement risk]
+    B --> C[Price urgency]
+    C --> D[Generate recovery alternatives]
+    D --> E[Select feasible route]
+    E --> F[Explain and record outcome]
+    F -->|Network changes| A
 ```
 
-Maarg dynamically evaluates these possibilities while considering:
+### Recovery intelligence
 
-* Recovery value
-* Transportation cost
-* Processing cost
-* Product condition
-* Demand
-* Route availability
-* Environmental impact
-* Risk
-* Network capacity
-* Historical route performance
+| Engine | Function |
+| --- | --- |
+| E1 — Misplacement classifier | Predicts shipment misplacement probability using a trained ML artifact. |
+| E2 — Foresight | Evaluates advance cargo-space reservations based on risk. |
+| E3 — Hub emergence | Surfaces potential hub locations for operator review. |
+| E4 — Adaptive temperature | Scores changing shipment urgency and translates it into a delay penalty. |
+| E5 — Bounty market | Evaluates reverse-auction offers from vehicles capable of helping with recovery. |
+| E6 — Piggy Router | Searches the time-expanded transport graph for candidate recovery plans. |
+| E7 — Graph memory | Retains routing state to support replanning as conditions change. |
+| E8 — Counterfactual explainer | Shows the chosen plan, rejected alternatives and cost differences. |
+| E9 — Learning | Summarizes observed outcomes and prediction errors for evaluation. |
 
-The result is a **dynamic recovery decision system**, not just a route planner.
+The adaptive-temperature mechanism represents urgency rather than generative-AI sampling. Piggy routing aims to reuse available cargo space instead of immediately dispatching a dedicated vehicle. Potential benefits are lower recovery costs, fewer unnecessary trips and better use of capacity; these are design objectives, not verified field results.
 
----
+### Role-based interfaces
 
-## Core Intelligence
+| Role | Demo experience |
+| --- | --- |
+| Admin | Risk heatmaps, policy, metrics, hub candidates and bounty market |
+| Dispatcher | Misplaced-shipment queue, recovery plans, alternatives and overrides |
+| Driver | Recovery offers, pickup workflow, route and earnings |
+| Customer | Shipment timeline, map, urgency and expedite option |
 
-### 1. Adaptive Temperature Engine
+## System architecture
 
-Maarg introduces an **Adaptive Temperature** mechanism that controls how aggressively the optimizer explores alternative recovery paths.
+### Hosted demo
 
-Instead of always choosing the currently highest-scoring option, the system can increase exploration when uncertainty or potential upside is high.
-
-Conceptually:
-
-```text
-Final Score
-    =
-Base Recovery Score
-+
-Temperature × Exploration Bonus
+```mermaid
+flowchart TD
+    U[Browser] --> V[Vercel static frontend]
+    V --> A[Supabase Auth]
+    V --> P[Supabase PostgreSQL: account status RPC]
+    V --> S[Sample-data role portals]
 ```
 
-Where the exploration bonus can incorporate:
+The browser uses the Supabase publishable key. After authentication, the account form verifies the user with Supabase Auth and calls the authenticated-only `maarg_account_status()` function. The function returns the current authenticated user's ID, which the client checks against their verified identity.
 
-```text
-Potential Upside × Uncertainty
+### Local recovery backend
+
+```mermaid
+flowchart TD
+    UI[Frontend] --> API[FastAPI REST and WebSocket API]
+    API --> Auth[Firebase ID token and role checks]
+    API --> E[Recovery orchestration and simulation]
+    E --> ML[Misplacement model]
+    E --> G[Temperature, auction, graph routing and explanation]
+    API --> DB[SQLAlchemy: SQLite or PostgreSQL]
 ```
 
-#### Low Temperature
-
-The system becomes more conservative.
-
-```text
-Known profitable path
-        ↓
-Choose reliable option
-```
-
-#### High Temperature
-
-The system becomes more exploratory.
-
-```text
-Known path
-   +
-Alternative paths
-   +
-Potential recovery value
-   +
-Uncertainty
-        ↓
-Explore better possibilities
-```
-
-This allows Maarg to adapt its decision-making behaviour instead of following a permanently fixed optimization policy.
-
----
-
-### 2. Piggy Routing
-
-#### Don't send an empty vehicle when another shipment is already going there.
-
-**Piggy Routing** identifies compatible shipments that can share an existing movement.
-
-For example:
-
-```text
-Shipment A
-Warehouse ───────────────► Hub B
-
-Shipment B
-Warehouse ───────────────► Hub B
-```
-
-Instead of treating them as completely independent movements:
-
-```text
-Shipment A ──┐
-             ├── Shared Movement ──► Hub B
-Shipment B ──┘
-```
-
-Maarg evaluates opportunities to piggyback compatible recovery shipments on existing routes.
-
-This can reduce:
-
-* Transportation cost
-* Empty vehicle movement
-* Duplicate trips
-* Delivery distance
-* Carbon impact
-
----
-
-### 3. Graph Memory Engine
-
-The logistics network is represented as a continuously evolving graph.
-
-```text
-Nodes
- ├── Warehouses
- ├── Hubs
- ├── Repair Centres
- ├── Refurbishment Centres
- ├── Recycling Facilities
- └── Customers
-
-Edges
- ├── Routes
- ├── Cost
- ├── Distance
- ├── Time
- ├── Capacity
- ├── Reliability
- └── Historical Performance
-```
-
-But Maarg doesn't only remember where a package **is**.
-
-It remembers the paths the package has already explored.
-
-For example:
-
-```text
-A → B → C → D
-      ↓
-      X Failed
-
-Graph Memory
-      ↓
-Backtrack
-      ↓
-A → B → E → F
-          ↓
-       Better option
-```
-
-If a route becomes infeasible, unprofitable, overloaded, or unreliable, the system can use its accumulated graph state to explore alternative paths rather than blindly restarting the entire decision process.
-
-#### The idea
-
-> **Every failed path becomes information for the next decision.**
-
----
-
-### 4. Route Fusion Engine
-
-Piggy Routing handles individual compatible shipment opportunities.
-
-**Route Fusion** operates at a broader level.
-
-It continuously looks for persistent route overlap and determines whether multiple movements can be consolidated into a more efficient movement structure.
-
-```text
-Route A ────────┐
-                │
-Route B ────────┼──► Fused Route
-                │
-Route C ────────┘
-```
-
-The engine evaluates:
-
-* Overlapping paths
-* Timing compatibility
-* Capacity
-* Destination compatibility
-* Cost savings
-* Recovery deadlines
-* Network constraints
-
-Instead of optimizing shipments independently, Maarg can reason about the **network as a whole**.
-
----
-
-### 5. Recovery Optimization
-
-A returned product doesn't automatically belong in a warehouse.
-
-Maarg evaluates potential recovery strategies:
-
-```text
-                ┌── Resale
-                │
-                ├── Refurbish
-                │
-Product ────────┼── Repair
-                │
-                ├── Recycle
-                │
-                └── Dispose
-```
-
-Each strategy can be evaluated against multiple dimensions:
-
-| Factor            | Consideration              |
-| ----------------- | -------------------------- |
-| Product Condition | Can it be recovered?       |
-| Recovery Value    | Potential economic return  |
-| Transport Cost    | Cost of reaching facility  |
-| Processing Cost   | Cost of recovery           |
-| Demand            | Probability of future sale |
-| Risk              | Uncertainty of recovery    |
-| Sustainability    | Environmental impact       |
-| Time              | Recovery deadline          |
-
-The system therefore optimizes for **recovery outcome**, not merely transportation distance.
-
----
-
-### 6. Dynamic Recovery Graph
-
-Maarg combines routing and recovery decisions into a connected decision graph.
-
-A package can move through:
-
-```text
-Return
-  ↓
-Inspection
-  ↓
-Condition Assessment
-  ↓
-Recovery Decision
-  ├── Resell
-  ├── Repair
-  ├── Refurbish
-  ├── Recycle
-  └── Dispose
-```
-
-Each decision can lead to a new network state.
-
-That allows Maarg to reason about:
-
-> **Where should the product go next?**
-
-and also:
-
-> **What should happen to the product after it gets there?**
-
----
-
-## AI-Driven Decision Layer
-
-Maarg is designed around a combination of optimization, machine learning, graph reasoning, and intelligent orchestration.
-
-The architecture can incorporate models for:
-
-#### Condition Assessment
-
-Estimate the recoverability of returned products based on their condition.
-
-#### Recovery Value Prediction
-
-Estimate potential value generated by different recovery strategies.
-
-#### Cost Prediction
-
-Estimate transportation and processing costs.
-
-#### Demand Forecasting
-
-Estimate whether recovered products are likely to have future demand.
-
-#### Risk & Sustainability Analysis
-
-Evaluate uncertainty and environmental impact associated with recovery decisions.
-
----
-
-## System Architecture
-
-**Current hosted architecture**
-
-```text
-Browser → Vercel (HTML, CSS, JavaScript, Leaflet)
-        ├─ Supabase Auth (account registration/sign-in)
-        ├─ Supabase PostgreSQL (authenticated account verification)
-        └─ Demo portals (sample logistics data)
-```
-
-**Recovery engine architecture — local / not yet hosted**
-
-```text
-Frontend → FastAPI (Python)
-             ├─ PostgreSQL / SQLite
-             ├─ Firebase Auth (legacy backend authentication)
-             └─ Recovery decision engine
-                  ├─ Adaptive temperature
-                  ├─ Graph memory
-                  ├─ Piggy routing
-                  └─ Route fusion (implementation under development)
-```
-
----
-
-## Technology Stack
-
-### Frontend
-
-* HTML / CSS / JavaScript
-* Vercel
-
-### Backend
-
-* Python
-* FastAPI
-* Uvicorn
-* Persistent recovery API hosting pending
-
-### Database
-
-* PostgreSQL (Supabase)
-
-### Authentication
-
-* Supabase Auth (hosted frontend)
-* Firebase Authentication / Firebase Admin SDK (legacy local backend)
-
-### AI / ML
-
-* Machine Learning models
-* Optimization algorithms
-* Graph-based reasoning
-* Adaptive decision mechanisms
-* Recovery scoring
-
-### Maps & Visualization
-
-* Leaflet
-* Google Maps API
-
----
-
-## Authentication & Security
-
-The hosted frontend uses Supabase Auth for email/password accounts and an authenticated database check. The existing local FastAPI backend uses Firebase Authentication for identity and backend authorization.
-
-The backend validates authenticated requests before allowing protected operations.
-
-Production secrets are kept outside the source code through environment variables.
-
-Examples include:
-
-```text
-DATABASE_URL
-FIREBASE_CREDENTIALS_JSON
-FIREBASE_API_KEY
-FIREBASE_AUTH_DOMAIN
-FIREBASE_PROJECT_ID
-FIREBASE_APP_ID
-CORS_ORIGINS
-```
-
-Sensitive credentials should never be committed to Git.
-
----
-
-## Production Deployment
-
-- **Live frontend:** [maarg-umber.vercel.app](https://maarg-umber.vercel.app/) (Vercel).
-- **Accounts:** [Sign in or create an account](https://maarg-umber.vercel.app/login.html) (Supabase Auth).
-- **Database:** Supabase PostgreSQL; the hosted account verification function is restricted to authenticated users. [Interactive database schema & ERD](DATABASE_SCHEMA.html).
-- **Recovery engine:** The Python/FastAPI recovery API is not currently hosted. Hosted role portals display sample data; the local backend remains available for development. A persistent hosting service or serverless migration is needed for real logistics operations.
-
----
-
-## Local Development
-
-### Clone the repository
+The two modes are currently separate. The hosted frontend is not connected to the FastAPI recovery engine, and Supabase Auth has not replaced the backend's Firebase authorization. The in-memory simulation and WebSocket workflow require a separately hosted persistent service or architectural migration.
+
+## Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | HTML, CSS, vanilla JavaScript |
+| Maps | Leaflet; optional Google Maps integration |
+| Backend | Python 3.14, FastAPI, Uvicorn, WebSockets |
+| Machine learning | scikit-learn, pandas, joblib |
+| Optimization | Risk scoring, adaptive urgency, reverse auctions, time-expanded graph search |
+| Database | SQLite for local development; PostgreSQL/Supabase; SQLAlchemy and Alembic |
+| Authentication | Supabase Auth for hosted accounts; Firebase Admin for local API identity and roles |
+| Hosting | Vercel static frontend; recovery API hosting pending |
+
+## Run locally
+
+### Prerequisites
+
+- Python 3.14 (the backend dependencies target this version).
+- Node.js 18 or newer.
+- Git.
 
 ```bash
-https://github.com/harshith-kumar4452/Maarg.git
+git clone https://github.com/harshith-kumar4452/Maarg.git
 cd Maarg
 ```
 
----
+### 1. Start the backend
 
-### Backend
+Windows PowerShell:
 
-```bash
+```powershell
 cd backend
-```
-
-Create a virtual environment:
-
-#### Windows
-
-```bash
 python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-Activate:
+On macOS/Linux, activate with `source .venv/bin/activate` and copy the example with `cp .env.example .env`.
+
+Edit the local `backend/.env`. The provided example defaults to SQLite and Firebase authentication. Supply your own Firebase credentials for authenticated testing. For an isolated local-only development session, the backend also supports `AUTH_MODE=disabled`; never use disabled authentication for a production or publicly accessible service.
 
 ```bash
-.venv\Scripts\activate
+python -m uvicorn app.main:app --reload
 ```
 
-Install dependencies:
+- API: `http://localhost:8000`
+- Swagger UI: `http://localhost:8000/docs`
+- Health / readiness: `http://localhost:8000/health` and `http://localhost:8000/ready`
 
-```bash
-pip install -r requirements.txt
-```
+### 2. Start the frontend
 
-Configure your environment variables in:
-
-```text
-backend/.env
-```
-
-Run the backend:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-Backend:
-
-```text
-http://localhost:8000
-```
-
-Swagger:
-
-```text
-http://localhost:8000/docs
-```
-
-Health check:
-
-```text
-http://localhost:8000/health
-```
-
----
-
-## Frontend
+From a separate terminal at the repository root:
 
 ```bash
 cd frontend
-```
-
-Install dependencies if required:
-
-```bash
-npm install
-```
-
-Configure:
-
-```text
-frontend/.env
-```
-
-Set the API URL:
-
-```env
-MAARG_API_BASE_URL=http://localhost:8000
-```
-
-Run the frontend:
-
-```bash
 npm run dev
 ```
 
----
+Open `http://localhost:5173`. The script generates `sidecar-site/js/config.js` and serves the static site using Python's HTTP server. The default API origin is `http://localhost:8000`; no bundler is required.
 
-## Environment Variables
+The frontend config generator reads **process environment variables**, not an automatically loaded `frontend/.env`. For example, to override the API origin in PowerShell:
 
-### Backend
-
-```env
-DATABASE_URL=
-ENVIRONMENT=development
-DEBUG=true
-LOG_JSON=false
-
-AUTH_MODE=firebase
-
-FIREBASE_CREDENTIALS_JSON=
-FIREBASE_API_KEY=
-FIREBASE_AUTH_DOMAIN=
-FIREBASE_PROJECT_ID=
-FIREBASE_APP_ID=
-
-CORS_ORIGINS=http://localhost:3000
-CORS_ORIGIN_REGEX=
-
-FIRESTORE_ENABLED=false
+```powershell
+$env:MAARG_API_BASE_URL = "http://localhost:8000"
+npm run dev
 ```
 
-### Frontend
+Leave `MAARG_SUPABASE_ONLY` unset for the local backend mode.
 
-```env
-MAARG_API_BASE_URL=http://localhost:8000
-MAARG_GOOGLE_MAPS_API_KEY=
-```
+### Configuration
 
-Never commit real credentials.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Backend SQLite or PostgreSQL connection |
+| `ENVIRONMENT`, `AUTH_MODE` | Backend runtime and authentication mode |
+| `FIREBASE_CREDENTIALS_JSON` or `FIREBASE_CREDENTIALS_PATH` | Backend Firebase Admin credentials |
+| `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` | Firebase web configuration |
+| `CORS_ORIGINS` | Allowed frontend origins |
+| `MAARG_API_BASE_URL` | Frontend API origin in local backend mode |
+| `MAARG_GOOGLE_MAPS_API_KEY` | Optional restricted browser Maps key; Leaflet is the fallback |
+| `MAARG_SUPABASE_ONLY` | Set to `true` for hosted account/demo mode |
+| `MAARG_SUPABASE_URL` | Supabase project HTTPS URL |
+| `MAARG_SUPABASE_PUBLISHABLE_KEY` | Supabase browser-safe publishable key |
 
----
+See [backend/.env.example](backend/.env.example) for backend defaults. Never expose service-role credentials, PostgreSQL passwords, Firebase service-account JSON or other secrets in frontend environment variables, generated JavaScript or source control.
 
-## API
+## API and simulation
 
-The FastAPI backend exposes an interactive API documentation interface.
+The local API exposes Swagger documentation, public health/readiness probes, and protected logistics operations. The routes are also registered under `/api/v1`.
 
-Once the backend is running:
+| Local endpoint | Purpose |
+| --- | --- |
+| `GET /health`, `GET /ready` | Service and dependency checks |
+| `GET /model/status` | Active model status |
+| `POST /model/predict` | Predict misplacement risk |
+| `GET /shipments` | List shipments |
+| `GET /shipments/{shipment_id}/recovery-plan` | Committed recovery plan and alternatives |
+| `GET /simulate/state` | Simulation state |
+| `POST /simulate/reset` | Rebuild the demo world |
+| `POST /simulate/tick` | Advance the simulated clock |
+| `POST /simulate/recover/{shipment_id}` | Run the recovery pipeline |
 
-```text
-/docs
-```
+Protected endpoints require the appropriate backend identity and role. There is no public recovery API endpoint at the current Vercel deployment. Use an isolated local database for simulation and mutating requests.
 
-There is no public recovery API URL yet. For local development use `http://localhost:8000/docs`.
+## Deployment
 
-Health:
+The frontend is deployed from `frontend/` using [frontend/vercel.json](frontend/vercel.json):
 
-```text
-/health
-```
+- Build command: `npm run build`
+- Output directory: `sidecar-site`
+- Hosted mode: set `MAARG_SUPABASE_ONLY=true`, `MAARG_SUPABASE_URL`, and `MAARG_SUPABASE_PUBLISHABLE_KEY` in Vercel.
+- On a new Supabase project, apply [supabase/maarg_account_status.sql](supabase/maarg_account_status.sql) once to create the authenticated-only account verification function. Configure email authentication and the appropriate site URL in Supabase.
 
-Readiness:
+The existing [render.yaml](render.yaml) is a deployment blueprint, not an active backend deployment. Real logistics operations need a backend host, secure end-to-end identity and authorization, and verified data access.
 
-```text
-/ready
-```
-
-Simulation:
-
-```text
-POST /simulate/reset
-```
-
-The simulation environment allows the system to initialise and demonstrate its dynamic logistics network.
-
----
-
-## Simulation
-
-Maarg includes a simulated logistics environment for demonstrating how the decision engine reacts to changing network conditions.
-
-The system can represent:
-
-```text
-Orders
-   ↓
-Locations
-   ↓
-Routes
-   ↓
-Facilities
-   ↓
-Recovery Options
-   ↓
-Dynamic Decisions
-```
-
-The simulation provides a controlled environment for observing:
-
-* Route changes
-* Recovery decisions
-* Network state
-* Alternative paths
-* Route fusion
-* Shipment movement
-* Optimization behaviour
-
----
-
-## Decision Flow
-
-A simplified Maarg decision cycle looks like this:
-
-```text
-Incoming / Returned Product
-          ↓
-Condition & Context
-          ↓
-Generate Candidate Paths
-          ↓
-Evaluate Recovery Strategies
-          ↓
-Calculate Cost / Value / Risk
-          ↓
-Apply Adaptive Temperature
-          ↓
-Check Graph Memory
-          ↓
-Search Alternative Paths
-          ↓
-Detect Piggy Routing Opportunities
-          ↓
-Detect Persistent Route Overlap
-          ↓
-Apply Route Fusion
-          ↓
-Select Recovery Path
-          ↓
-Execute / Simulate
-          ↓
-Store Outcome
-          ↓
-Update Graph Memory
-```
-
-This creates a feedback loop:
-
-```text
-Decision
-   ↓
-Outcome
-   ↓
-Memory
-   ↓
-Learning
-   ↓
-Better Future Decisions
-```
-
----
-
-## Sustainability
-
-Reverse logistics can create unnecessary transportation and processing when recovery decisions are made independently.
-
-Maarg incorporates sustainability into the recovery decision rather than treating it as an afterthought.
-
-Potential impact areas include:
-
-* Reduced unnecessary transportation
-* Shipment consolidation
-* Better recovery utilisation
-* Reduced empty movement
-* Increased reuse and refurbishment
-* More informed recycling decisions
-* Reduced waste from premature disposal
-
-The system can therefore consider economic and environmental objectives together.
-
----
-
-## Problem Maarg Targets
-
-Modern supply chains deal with products that are:
-
-* Returned
-* Damaged
-* Defective
-* Over-stocked
-* Misrouted
-* Near end-of-life
-* Economically recoverable
-* Suitable for refurbishment or recycling
-
-The challenge isn't simply moving these products.
-
-The challenge is deciding:
-
-> **What is the most useful thing that can happen to this product next?**
-
-Maarg is built around that decision.
-
----
-
-## The Bigger Idea
-
-Maarg treats reverse logistics as a **living decision graph**.
-
-A route isn't permanent.
-
-A recovery strategy isn't permanent.
-
-A failed decision isn't wasted information.
-
-A shipment doesn't always need its own journey.
-
-And the closest facility isn't always the best destination.
-
-Instead:
-
-```text
-                    MAARG
-                      │
-        ┌─────────────┼─────────────┐
-        │             │             │
-    Explore        Remember       Combine
-        │             │             │
- Adaptive Temp.   Graph Memory   Route Fusion
-        │             │             │
-        └─────────────┼─────────────┘
-                      │
-                 Recover Better
-```
-
----
-
-## Roadmap
-
-#### Phase 1
-
-* [x] Backend API
-* [x] Frontend dashboard
-* [x] Firebase authentication
-* [x] PostgreSQL integration
-* [x] Vercel frontend deployment
-* [x] Supabase account integration
-* [ ] Live recovery backend deployment
-* [x] Logistics simulation
-* [x] Dynamic routing concepts
-
-#### Phase 2
-
-* [x] Adaptive Temperature
-* [x] Piggy Routing
-* [x] Graph Memory
-* [x] Route Fusion
-* [x] Recovery Optimization
-
-#### Phase 3
-
-* [ ] Advanced demand forecasting
-* [ ] Real-world recovery facility data
-* [ ] Automated carrier integration
-* [ ] More advanced ML-based recovery scoring
-* [ ] Multi-objective optimization
-* [ ] Real-time logistics data integration
-* [ ] Large-scale network simulation
-
----
-
-## Project Structure
+## Project structure
 
 ```text
 Maarg/
-│
 ├── backend/
 │   ├── app/
-│   │   ├── main.py
-│   │   └── ...
-│   │
-│   ├── scripts/
+│   │   ├── api/           # FastAPI routes
+│   │   ├── engines/       # Recovery and prediction engines
+│   │   ├── core/          # Configuration, database and security
+│   │   ├── services/      # Recovery orchestration
+│   │   ├── workers/       # Simulation
+│   │   └── main.py
+│   ├── .env.example
 │   ├── requirements.txt
-│   └── ...
-│
+│   └── runtime.txt
 ├── frontend/
-│   ├── ...
-│   └── ...
-│
+│   ├── sidecar-site/      # Static site, maps and role portals
+│   ├── scripts/           # Build-time configuration
+│   ├── package.json
+│   └── vercel.json
+├── supabase/
+│   └── maarg_account_status.sql
+├── DATABASE_SCHEMA.html
 ├── render.yaml
-├── vercel.json
-├── README.md
-└── .gitignore
+└── README.md
 ```
+
+## Roadmap
+
+- [x] Public Vercel frontend and role-based sample interfaces.
+- [x] Supabase account registration, sign-in and restricted database verification integration.
+- [x] Local recovery API, model inference and simulation implemented.
+- [ ] Verify the complete account flow with a real authorized account.
+- [ ] Deploy the persistent recovery API and migrate its authorization to a consistent hosted identity model.
+- [ ] Connect role portals to real, access-controlled logistics data.
+- [ ] Evaluate route fusion and broader network consolidation, recovery outcomes and sustainability.
+- [ ] Expand beyond shipment recovery into product disposition (repair, refurbishment, resale and recycling).
 
 ---
 
-## Production Notes
+**Maarg is a working prototype, not a production logistics service.** Its goal is to make shipment recovery more adaptive, transparent and resource-efficient.
 
-Before deploying:
-
-```bash
-git status
-```
-
-Make sure the following are **never committed**:
-
-```text
-.env
-.env.local
-firebase-credentials.json
-*.db
-credentials/
-service-account.json
-private keys
-API keys
-```
-
-Use environment variables for all production secrets.
-
----
-
-
-
-
-## Why Maarg?
-
-Most logistics systems optimise movement.
-
-**Maarg optimises decisions.**
-
-It combines:
-
-```text
-AI
-+
-Optimization
-+
-Graph Memory
-+
-Adaptive Exploration
-+
-Shipment Consolidation
-+
-Recovery Intelligence
-```
-
-to create a logistics system that can continuously reconsider what should happen next.
-
-> **Maarg doesn't just find a route.
-> It searches for a better outcome.**
+[Explore Maarg](https://maarg-umber.vercel.app/) · [View the project case study](https://my-portifolio-six-tau.vercel.app/projects/maarg)
