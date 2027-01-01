@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.config import settings
 from app.core.security import (
     CurrentUser,
     firebase_status,
@@ -91,6 +92,8 @@ def web_config() -> dict:
     """
     from app.core.config import settings
 
+    if settings.auth_mode == "supabase":
+        return {"auth_mode": "supabase", "configured": bool(settings.supabase_url and settings.supabase_publishable_key), "supabase": {"url": settings.supabase_url, "publishableKey": settings.supabase_publishable_key}}
     config = _read_web_config()
     return {
         "auth_mode": settings.auth_mode,
@@ -138,14 +141,14 @@ def assign_role(
     except Exception as exc:  # noqa: BLE001 - Firebase errors surface as 502
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Firebase rejected the role update: {type(exc).__name__}",
+            detail=f"Auth provider rejected the role update: {type(exc).__name__}",
         ) from exc
 
     db.add(
         AuditLog(
             actor_user_id=admin.db_user_id,
             action=AuditAction.SET_USER_ROLE.value,
-            target_type="FirebaseUser",
+            target_type="SupabaseUser" if settings.auth_mode == "supabase" else "FirebaseUser",
             reason_text=f"{uid} -> {result['role']}. {payload.reason}".strip(),
         )
     )
