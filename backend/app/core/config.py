@@ -99,6 +99,11 @@ class Settings(BaseSettings):
     #             dev admin. Refused outright when ENVIRONMENT=production.
     auth_mode: str = "firebase"
 
+    # Supabase Auth uses a server-verified access token and trusted app_metadata.
+    supabase_url: str = ""
+    supabase_publishable_key: str = ""
+    supabase_service_role_key: str = ""
+
     # Firestore push notifications (SH.docx §8.2). Off by default so tests
     # and local runs never write to the live Firebase project.
     firestore_enabled: bool = False
@@ -155,8 +160,8 @@ class Settings(BaseSettings):
     def _normalise_auth_mode(cls, value: object) -> object:
         if isinstance(value, str):
             value = value.strip().lower()
-            if value not in {"firebase", "disabled"}:
-                raise ValueError("AUTH_MODE must be 'firebase' or 'disabled'")
+            if value not in {"firebase", "supabase", "disabled"}:
+                raise ValueError("AUTH_MODE must be 'firebase', 'supabase' or 'disabled'")
         return value
 
     @model_validator(mode="after")
@@ -164,6 +169,13 @@ class Settings(BaseSettings):
         """The dev bypass must never be reachable in production."""
         if self.is_production and self.auth_mode == "disabled":
             raise ValueError("AUTH_MODE=disabled is not allowed in production")
+        if self.auth_mode == "supabase":
+            if not self.supabase_url.startswith("https://") or not self.supabase_publishable_key:
+                raise ValueError("Supabase Auth requires SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY")
+            if self.is_production and self.is_sqlite:
+                raise ValueError("Supabase production requires a PostgreSQL DATABASE_URL")
+            if self.firestore_enabled:
+                raise ValueError("Disable FIRESTORE_ENABLED when using Supabase Auth")
         return self
 
     @property
@@ -172,7 +184,7 @@ class Settings(BaseSettings):
 
     @property
     def auth_enabled(self) -> bool:
-        return self.auth_mode == "firebase"
+        return self.auth_mode != "disabled"
 
     @property
     def firebase_credentials_file(self) -> Path:
