@@ -47,17 +47,23 @@ const MAARG = (() => {
     try {
       const wc = await api("/auth/web-config", { timeout: 3000 });
       state.auth.mode = wc.auth_mode;
-      if (!wc.configured) return { ok: false, reason: "Firebase web config not found" };
+      if (!wc.configured) return { ok: false, reason: "Auth configuration not found" };
       const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 6000);
-      const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + encodeURIComponent(wc.firebase.apiKey), {
-        method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
-        body: JSON.stringify({ email, password, returnSecureToken: true }),
+      const sb = wc.auth_mode === "supabase";
+      const url = sb ? wc.supabase.url.replace(/\/+$/, "") + "/auth/v1/token?grant_type=password" : "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + encodeURIComponent(wc.firebase.apiKey);
+      const headers = { "Content-Type": "application/json" };
+      if (sb) headers.apikey = wc.supabase.publishableKey;
+      const r = await fetch(url, { method: "POST", headers, signal: ctrl.signal,
+        body: JSON.stringify(sb ? { email, password } : { email, password, returnSecureToken: true }),
       }).finally(() => clearTimeout(to));
       const j = await r.json();
-      if (!r.ok) return { ok: false, reason: (j.error && j.error.message) || "sign-in failed" };
-      try { sessionStorage.setItem(TOKEN_KEY, j.idToken); } catch (e) { }
-      return { ok: true };
-    } catch (e) { return { ok: false, reason: e.name === "AbortError" ? "timeout" : String(e.message || e) }; }
+      if (!r.ok) return { ok: false, reason: "Invalid credentials or account unavailable" };
+      const accessToken = sb ? j.access_token : j.idToken;
+      if (!accessToken) return { ok: false, reason: "Auth returned no token" };
+      try { sessionStorage.setItem(TOKEN_KEY, accessToken); } catch (e) { return { ok: false, reason: "Session storage unavailable" }; }
+      const me = await api("/auth/me");
+      return { ok: true, role: String(me.role).toLowerCase() };
+    } catch (e) { signOut(); return { ok: false, reason: e.name === "AbortError" ? "timeout" : "Sign-in or identity verification failed" }; }
   }
   function signOut() { try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { } }
 

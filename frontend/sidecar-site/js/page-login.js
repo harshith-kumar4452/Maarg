@@ -42,8 +42,8 @@ function login(root) {
         <p class="form-err" id="err" role="alert"></p>
         <div class="actions"><button class="btn" type="submit">Sign in ${ic("arrow", "arr")}</button></div>
       </form>
-      <div class="demo-cred"><div><small class="eyebrow">Demo credentials</small><div class="num" id="credTxt" style="margin-top:4px;font-size:14px"></div></div><button class="btn sm soft" type="button" id="fill">Fill them in</button></div>
-      <p class="leg-sub" style="max-width:48ch">Prototype sign-in: accounts are checked in your browser. In production, Firebase Auth issues the role as a custom claim and the API re-verifies it on every request.</p>
+      <div class="demo-cred"><div><small class="eyebrow">Sample portal</small><div class="num" id="credTxt" style="margin-top:4px;font-size:14px"></div></div><button class="btn sm soft" type="button" id="fill">Open sample portal</button></div>
+      <p class="leg-sub" style="max-width:48ch">Sign in with a real account to access live data. Sample portals are offline demonstrations only. Your live role is verified by the API.</p>
     </div></div>`;
 
   function paint() {
@@ -52,13 +52,13 @@ function login(root) {
     $("#formH").textContent = a.label + " sign-in";
     $("#artH").innerHTML = HEADS[role][0] + "<br>" + HEADS[role][1];
     $("#artP").textContent = a.tag;
-    $("#credTxt").innerHTML = `${a.email}<br>${a.pw}`;
+    $("#credTxt").textContent = "Offline sample data · no account required";
     $("#err").textContent = "";
     $("#em").value = ""; $("#pw").value = "";
   }
   paint();
   $("#roleSeg").addEventListener("click", e => { const b = e.target.closest("button[data-r]"); if (b) { role = b.dataset.r; paint(); } });
-  $("#fill").addEventListener("click", () => { $("#em").value = ACCOUNTS[role].email; $("#pw").value = ACCOUNTS[role].pw; $("#pw").focus(); });
+  $("#fill").addEventListener("click", () => { MAARG.signOut(); Session.set(role); location.href = ACCOUNTS[role].page; });
 
   const n = $("#notice");
   if (q.get("denied") && ACCOUNTS[q.get("denied")]) n.innerHTML = `<div class="banner" style="margin:0">${ic("alert")}<div>That page is for <b>${ACCOUNTS[role].label}</b> accounts. You were signed in as ${ACCOUNTS[q.get("denied")].label}. Sign in with a ${ACCOUNTS[role].label} account to continue.</div></div>`;
@@ -69,13 +69,15 @@ function login(root) {
     e.preventDefault();
     const a = ACCOUNTS[role], em = $("#em").value.trim().toLowerCase(), pw = $("#pw").value;
     if (!em || !pw) { $("#err").textContent = "Enter your email and password."; return; }
-    if (em !== a.email || pw !== a.pw) { $("#err").textContent = "That email and password don't match a " + a.label + " account. Use “Fill them in” for the demo login."; return; }
-    /* Existing demo check passed. Also sign in to the existing Firebase project with the same account so the
-       backend receives a verified ID token. If that fails (e.g. the account is not a Firebase user) the demo
-       session continues exactly as before. */
     $("#err").textContent = "Signing in…"; $("#err").classList.add("pending");
-    (typeof MAARG !== "undefined" ? MAARG.signIn(em, pw) : Promise.resolve({ ok: false, reason: "api.js not loaded" }))
-      .then(r => { if (!r.ok) console.info("Firebase sign-in skipped:", r.reason); })
-      .finally(() => { Session.set(role); try { sessionStorage.setItem("maarg-welcome", a.name); } catch (x) { } location.href = a.page; });
+    const submit = $("#lf button[type=submit]"); submit.disabled = true;
+    MAARG.signIn(em, pw).then(r => {
+      if (!r.ok || !ACCOUNTS[r.role]) {
+        MAARG.signOut(); $("#err").textContent = r.reason || "Unknown account role"; return;
+      }
+      Session.set(r.role);
+      location.href = ACCOUNTS[r.role].page;
+    }).catch(() => { MAARG.signOut(); $("#err").textContent = "Sign-in failed"; })
+      .finally(() => { submit.disabled = false; $("#err").classList.remove("pending"); });
   });
 }

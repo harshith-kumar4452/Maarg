@@ -43,10 +43,12 @@ async def lifespan(app: FastAPI):
 
     # Firebase Admin: non-fatal. A missing or bad credential file leaves the
     # server up; protected routes then answer 503 with the reason.
-    if settings.auth_enabled:
+    if settings.auth_mode == "firebase":
         from app.core.security import init_firebase
 
         init_firebase()
+    elif settings.auth_mode == "supabase":
+        logger.info("Supabase Auth enabled")
     else:
         logger.warning(
             "AUTH_MODE=disabled — every request is treated as a dev admin. "
