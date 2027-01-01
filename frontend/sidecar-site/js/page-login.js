@@ -20,6 +20,7 @@ function loginScene() {
 
 /* Sign-in page: one login per role, each with its own copy and demo credentials */
 function login(root) {
+  const direct = window.MAARG_CONFIG?.SUPABASE_ONLY === true;
   const q = new URLSearchParams(location.search);
   const ORDER = ["admin", "dispatcher", "driver", "customer"];
   let role = ORDER.includes(q.get("role")) ? q.get("role") : "admin";
@@ -33,23 +34,24 @@ function login(root) {
         <small class="art-note" style="display:block;color:var(--hero-ink-2);margin-top:22px;max-width:40ch">MAARG means “path”. Intelligent shipment piggybacking, SH-205 prototype.</small></div>
     </div>
     <div class="login-form">
-      <div><p class="eyebrow">Sign in</p><h1 class="h-section" style="margin-top:8px" id="formH"></h1></div>
+      ${direct ? `<section class="stack" id="supabaseAccount" aria-label="Maarg account"></section>` : ""}
+      <div><p class="eyebrow">${direct ? "Explore demo portals" : "Sign in"}</p><h1 class="h-section" style="margin-top:8px" id="formH"></h1></div>
       <div class="seg" role="tablist" aria-label="Choose your role" id="roleSeg">${ORDER.map(r => `<button type="button" role="tab" data-r="${r}">${ACCOUNTS[r].label}</button>`).join("")}</div>
       <div id="notice"></div>
       <form class="stack" id="lf" novalidate>
         <label class="field">Email<input type="email" id="em" autocomplete="username" required></label>
         <label class="field">Password<input type="password" id="pw" autocomplete="current-password" required></label>
         <p class="form-err" id="err" role="alert"></p>
-        <div class="actions"><button class="btn" type="submit">Sign in ${ic("arrow", "arr")}</button></div>
+        <div class="actions"><button class="btn" type="submit">${direct ? "Open demo portal" : "Sign in"} ${ic("arrow", "arr")}</button></div>
       </form>
       <div class="demo-cred"><div><small class="eyebrow">Demo credentials</small><div class="num" id="credTxt" style="margin-top:4px;font-size:14px"></div></div><button class="btn sm soft" type="button" id="fill">Fill them in</button></div>
-      <p class="leg-sub" style="max-width:48ch">Prototype sign-in: accounts are checked in your browser. In production, Firebase Auth issues the role as a custom claim and the API re-verifies it on every request.</p>
+      <p class="leg-sub" style="max-width:48ch">${direct ? "These role portals use sample data only. They do not grant access to real logistics records." : "Prototype sign-in: accounts are checked in your browser. In production, Firebase Auth issues the role as a custom claim and the API re-verifies it on every request."}</p>
     </div></div>`;
 
   function paint() {
     const a = ACCOUNTS[role];
     $$("#roleSeg button").forEach(b => { const on = b.dataset.r === role; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
-    $("#formH").textContent = a.label + " sign-in";
+    $("#formH").textContent = a.label + (direct ? " demo" : " sign-in");
     $("#artH").innerHTML = HEADS[role][0] + "<br>" + HEADS[role][1];
     $("#artP").textContent = a.tag;
     $("#credTxt").innerHTML = `${a.email}<br>${a.pw}`;
@@ -57,19 +59,21 @@ function login(root) {
     $("#em").value = ""; $("#pw").value = "";
   }
   paint();
+  if (direct) mountSupabaseAccount($("#supabaseAccount"));
   $("#roleSeg").addEventListener("click", e => { const b = e.target.closest("button[data-r]"); if (b) { role = b.dataset.r; paint(); } });
   $("#fill").addEventListener("click", () => { $("#em").value = ACCOUNTS[role].email; $("#pw").value = ACCOUNTS[role].pw; $("#pw").focus(); });
 
   const n = $("#notice");
   if (q.get("denied") && ACCOUNTS[q.get("denied")]) n.innerHTML = `<div class="banner" style="margin:0">${ic("alert")}<div>That page is for <b>${ACCOUNTS[role].label}</b> accounts. You were signed in as ${ACCOUNTS[q.get("denied")].label}. Sign in with a ${ACCOUNTS[role].label} account to continue.</div></div>`;
   else if (q.get("needs")) n.innerHTML = `<div class="banner" style="margin:0">${ic("alert")}<div>Please sign in to continue.</div></div>`;
-  else if (cur) n.innerHTML = `<div class="banner" style="margin:0;background:var(--good-soft)"><div>Signed in as <b>${cur.name}</b> (${cur.label}). <a href="${cur.page}" style="text-decoration:underline">Continue to my portal</a> or sign in below to switch role.</div></div>`;
+  else if (cur) n.innerHTML = `<div class="banner" style="margin:0;background:var(--good-soft)"><div>${direct ? "Demo session" : "Signed in"} as <b>${cur.name}</b> (${cur.label}). <a href="${cur.page}" style="text-decoration:underline">Continue to my portal</a> or sign in below to switch role.</div></div>`;
 
   $("#lf").addEventListener("submit", e => {
     e.preventDefault();
     const a = ACCOUNTS[role], em = $("#em").value.trim().toLowerCase(), pw = $("#pw").value;
     if (!em || !pw) { $("#err").textContent = "Enter your email and password."; return; }
     if (em !== a.email || pw !== a.pw) { $("#err").textContent = "That email and password don't match a " + a.label + " account. Use “Fill them in” for the demo login."; return; }
+    if (direct) { MAARG.signOut(); Session.set(role); location.href = a.page; return; }
     /* Existing demo check passed. Also sign in to the existing Firebase project with the same account so the
        backend receives a verified ID token. If that fails (e.g. the account is not a Firebase user) the demo
        session continues exactly as before. */
