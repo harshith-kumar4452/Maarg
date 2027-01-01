@@ -135,6 +135,8 @@ def init_firebase() -> bool:
 
 def firebase_status() -> Dict[str, Any]:
     """Safe-to-expose initialisation state."""
+    if settings.auth_mode == "supabase":
+        return {"auth_mode": "supabase", "initialised": bool(settings.supabase_url and settings.supabase_publishable_key), "firestore_enabled": False, "error": None}
     return {
         "auth_mode": settings.auth_mode,
         "initialised": _firebase_app is not None,
@@ -166,6 +168,9 @@ def _normalise_role(raw: Any) -> str:
 
 def verify_token(token: str) -> Dict[str, Any]:
     """Verifies a token, raising 401 with a precise reason on failure."""
+    if settings.auth_mode == "supabase":
+        from app.core.supabase_auth import verify_access_token
+        return verify_access_token(token)
     if not init_firebase():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -217,20 +222,26 @@ def _sync_user(db: Session, uid: str, email: Optional[str], role: str) -> Option
     The Firebase claim stays the source of truth for the role; this row
     only mirrors it for listing and auditing.
     """
-    user = db.scalar(select(User).where(User.firebase_uid == uid))
+    # Preserve existing foreign keys and legacy identities. Never silently attach
+    # a Supabase account to an existing Firebase user solely by email.
+    storage_uid = "supabase:" + uid if settings.auth_mode == "supabase" else uid
+    user = db.scalar(select(User).where(User.firebase_uid == storage_uid))
 
     if user is None and email:
-        user = db.scalar(select(User).where(User.email == email))
+        existing = db.scalar(select(User).where(User.email == email))
+        if existing is not None and settings.auth_mode == "supabase":
+            raise HTTPException(409, "Existing account requires an administrator-approved identity migration")
+        user = existing
 
     if user is None:
         user = User(
-            firebase_uid=uid,
+            firebase_uid=storage_uid,
             email=email or f"{uid}@firebase.local",
             role=role,
         )
         db.add(user)
     else:
-        user.firebase_uid = uid
+        user.firebase_uid = storage_uid
         user.role = role
         if email:
             user.email = email
@@ -240,6 +251,8 @@ def _sync_user(db: Session, uid: str, email: Optional[str], role: str) -> Option
     except Exception:  # noqa: BLE001 - identity must not fail the request
         db.rollback()
         logger.exception("Could not sync user record for %s", uid)
+        if settings.auth_mode == "supabase":
+            raise HTTPException(503, "Could not synchronize account") from None
         return None
 
     return user.id
@@ -341,6 +354,9 @@ def set_user_role(uid: str, role: UserRole | str) -> Dict[str, Any]:
     if normalised == UserRole.CUSTOMER.value and str(role).upper() != "CUSTOMER":
         raise ValueError(f"Unknown role: {role}")
 
+    if settings.auth_mode == "supabase":
+        from app.core.supabase_auth import set_role
+        return set_role(uid, normalised)
     if not init_firebase():
         raise RuntimeError(f"Firebase unavailable: {_init_error}")
 
