@@ -1,0 +1,1 @@
+create function public.maarg_account_status() returns uuid language sql stable security invoker set search_path = '' as $$ select auth.uid() $$; revoke all on function public.maarg_account_status() from public, anon; grant execute on function public.maarg_account_status() to authenticated;
