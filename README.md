@@ -8,7 +8,7 @@ Instead of treating reverse logistics as a simple **A → B routing problem**, M
 
 > **Don't just route the package. Find the best future for it.**
 
-**Live Platform:**
+**Live Platform:** [Open Maarg](https://maarg-umber.vercel.app/) — Vercel frontend; the FastAPI backend is hosted separately.
 
 ---
 
@@ -465,7 +465,7 @@ GitHub
    │                 │
    │                 │ Frontend
    │                 ▼
-   │            maarg-three.vercel.app
+   │            maarg-umber.vercel.app
    │
    └──────────────► Render
                      │
